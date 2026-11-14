@@ -1,3 +1,10 @@
+## 1.3.0 — Telegram configurável
+
+- Bot e Chat ID com opções de avisos e textos personalizáveis em menus recolhidos.
+- Início de vídeo informa a TV e a quantidade confirmada de trechos puláveis.
+- Avisos opcionais de pulos, anúncios, conexão e erros; pausas não duplicam o início.
+- Observação em segundo plano dos registros oficiais, sem controlar o motor.
+
 ## 1.2.2 — Componentes completos da referência visual
 
 - Corrige alinhamento de ícones, textos e ilustrações em telas estreitas.

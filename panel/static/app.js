@@ -129,6 +129,7 @@ function accept(s,{settings=false}={}){
   $('engine-error').textContent=e.last_error||'';$('engine-error').hidden=!e.last_error;
   $('toggle-service').disabled=e.state==='unavailable';$('restart-service').disabled=e.state==='unavailable';
   renderDevices(s);renderLogs(e.logs);
+  if(!telegramLoaded&&s.telegram)populateTelegram(s.telegram);
   window.Sal0Reference?.state({engine:e.state,events:[...e.logs].reverse().slice(0,3).map(event=>({message:translateLog(event.message)}))});
   if(initial||settings||(!dirty&&formRevision!==s.revision))populateSettings(s);
 }
@@ -177,3 +178,42 @@ $('theme').onclick=()=>{const light=document.body.classList.toggle('light');try{
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 refresh();setInterval(()=>{if(!document.hidden)refresh();},5000);
+
+let telegramLoaded=false;
+function renderTelegramPreferences(cfg){
+  const wrap=$("telegram-preferences");if(!wrap)return;wrap.replaceChildren();
+  const policy=cfg.notification_policy;if(!policy)return;
+  const master=document.createElement('label');master.className='check';
+  const enabled=document.createElement('input');enabled.type='checkbox';enabled.id='telegram-messages-enabled';enabled.checked=policy.enabled;
+  master.append(enabled,document.createTextNode('Ativar as mensagens selecionadas'));wrap.append(master);
+  const variables=document.createElement('p');variables.className='hint';variables.textContent='Texto simples. Variáveis: '+(cfg.notification_variables||[]).map(key=>'{'+key+'}').join(', ')+'. O campo vazio usa a mensagem padrão.';wrap.append(variables);
+  for(const [mode,title] of cfg.notification_modes||[]){
+    const section=document.createElement('details');section.className='compact-details';const summary=document.createElement('summary');summary.textContent=title;section.append(summary);
+    for(const [event,label] of cfg.notification_events||[]){
+      const row=document.createElement('div');row.className='option-group';
+      const check=document.createElement('label');check.className='check';const input=document.createElement('input');input.type='checkbox';input.dataset.telegramMode=mode;input.dataset.telegramEvent=event;input.checked=!!policy.modes[mode]?.[event];check.append(input,document.createTextNode(label));row.append(check);
+      const edit=document.createElement('details');edit.className='compact-details';const heading=document.createElement('summary');heading.textContent='Editar texto padrão';const textarea=document.createElement('textarea');textarea.rows=4;textarea.maxLength=3500;textarea.dataset.telegramTextMode=mode;textarea.dataset.telegramTextEvent=event;textarea.dataset.default=cfg.notification_defaults?.[event]||'{mensagem}';textarea.value=policy.templates?.[mode]?.[event]||textarea.dataset.default;textarea.setAttribute('aria-label','Mensagem de '+label+' em '+title);edit.append(heading,textarea);row.append(edit);section.append(row);
+    }wrap.append(section);
+  }
+}
+function telegramPreferences(){
+  const enabled=$("telegram-messages-enabled");if(!enabled)return undefined;
+  const policy={enabled:enabled.checked,modes:{},templates:{}};
+  document.querySelectorAll('[data-telegram-mode]').forEach(input=>{(policy.modes[input.dataset.telegramMode]??={})[input.dataset.telegramEvent]=input.checked;});
+  document.querySelectorAll('[data-telegram-text-mode]').forEach(input=>{(policy.templates[input.dataset.telegramTextMode]??={})[input.dataset.telegramTextEvent]=input.value.trim()===input.dataset.default?'':input.value;});
+  return policy;
+}
+
+function populateTelegram(cfg){
+  if(!cfg)return;
+  $('telegram-token').value=cfg.telegram_token||'';$('telegram-chat').value=cfg.telegram_chat_id||'';
+  renderTelegramPreferences(cfg);telegramLoaded=true;
+  $('telegram-status').textContent=cfg.last_delivery?.detail||'As preferências serão usadas nos próximos eventos do motor oficial.';
+}
+$('telegram-form').addEventListener('submit',async event=>{
+  event.preventDefault();await pending($('telegram-save'),'Salvando…',async()=>{
+    const cfg=await api('/api/telegram',{telegram_token:$('telegram-token').value,telegram_chat_id:$('telegram-chat').value,notification_policy:telegramPreferences()});
+    populateTelegram(cfg);$('telegram-status').textContent='Configuração e textos salvos. O motor da TV continua funcionando.';toast('Telegram salvo.');
+  });
+});
+$('telegram-test').onclick=()=>pending($('telegram-test'),'Enviando…',async()=>{const result=await api('/api/telegram/test',{});$('telegram-status').textContent=result.detail;});

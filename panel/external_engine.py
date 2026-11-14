@@ -82,8 +82,11 @@ class DockerClient:
         suffix = "/" + action + ("?t=10" if action in ("stop", "restart") else "")
         self._request("POST", suffix, timeout=25)
 
-    def logs(self):
-        raw = self._request("GET", "/logs?stdout=1&stderr=1&timestamps=1&tail=120")
+    def logs(self, since=None, tail=120):
+        tail = max(1, min(1000, int(tail)))
+        suffix = "/logs?stdout=1&stderr=1&timestamps=1&tail="+str(tail)
+        if since is not None: suffix += '&since='+str(max(0,int(since)))
+        raw = self._request("GET", suffix)
         chunks, offset = [], 0
         while offset + 8 <= len(raw) and raw[offset] in (0, 1, 2) and raw[offset+1:offset+4] == b"\0\0\0":
             size = int.from_bytes(raw[offset+4:offset+8], "big")
@@ -92,7 +95,7 @@ class DockerClient:
             chunks.append(raw[offset+8:offset+8+size])
             offset += 8 + size
         text = (b"".join(chunks) if chunks and offset == len(raw) else raw).decode("utf-8", errors="replace")
-        return text.splitlines()[-120:]
+        return text.splitlines()[-tail:]
 
 
 def atomic_runtime(path, value):

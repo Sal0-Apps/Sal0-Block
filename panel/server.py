@@ -16,7 +16,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
-VERSION = "1.2.2"
+VERSION = "1.3.0"
 ROOT = Path(__file__).resolve().parent
 CATEGORIES = [
     ("sponsor", "Patrocínios", "Publicidade inserida pelo criador."),
@@ -190,12 +190,14 @@ async def pair_tv(cfg, code):
 
 
 from external_engine import Engine, DockerError
+from telegram_notifications import Notifications
 
 
 class Panel:
     def __init__(self, directory, docker=None):
         self.store = ConfigStore(directory)
         self.engine = Engine(self.store, docker)
+        self.notifications = Notifications(self.store, self.engine.docker, self.engine.redact)
         self.pairing = threading.Lock()
 
     def state(self):
@@ -205,11 +207,16 @@ class Panel:
         return dict(version=VERSION, revision=revision, settings=public,
                     devices=[dict(id=device_id(d), name=d["name"], offset=d["offset"]) for d in cfg["devices"]],
                     categories=[dict(id=x[0], name=x[1], description=x[2]) for x in CATEGORIES],
-                    config_error=self.store.error, engine=self.engine.status())
+                    config_error=self.store.error, engine=self.engine.status(), telegram=self.notifications.public())
 
     def action(self, path, body):
         if not isinstance(body, dict):
             raise Invalid("Pedido inválido.")
+        if path == '/api/telegram':
+            try: return self.notifications.save(body)
+            except ValueError as error: raise Invalid(str(error)) from None
+        if path == '/api/telegram/test':
+            return self.notifications.deliver('✅ Sal0 Block: mensagem de teste solicitada pelo painel.')
         if path == "/api/pair":
             code = re.sub(r"[\s-]", "", str(body.get("code", "")))
             if not re.fullmatch(r"\d{12}", code):
@@ -387,6 +394,7 @@ def main():
     try:
         server.serve_forever(poll_interval=0.25)
     finally:
+        server.panel.notifications.close()
         server.panel.engine.close()
         server.server_close()
 
