@@ -65,6 +65,7 @@ class Notifications:
         self.path = store.directory/'telegram.json'
         self.cursor_path = store.directory/'telegram-events.json'
         self.lock, self.stop_event = threading.RLock(), threading.Event()
+        self.wake = threading.Event()
         self.thread = None
         self.last_delivery = None
         self.cursor = read(self.cursor_path) or {'since':time.time(),'seen':[],'playing':{}}
@@ -103,12 +104,13 @@ class Notifications:
                 self.cursor = {'since':time.time(),'seen':[],'playing':{}}
                 atomic(self.cursor_path, self.cursor)
             atomic(self.path, {'telegram_token':token,'telegram_chat_id':chat,'notification_policy':policy})
+        self.wake.set()
         self.start_if_enabled()
         return self.public()
 
     def start_if_enabled(self):
         cfg = self.config()
-        if not (cfg.get('telegram_token') and cfg.get('telegram_chat_id') and cfg['notification_policy']['enabled']): return
+        if not self.active(cfg): return
         with self.lock:
             if self.thread and self.thread.is_alive(): return
             self.stop_event.clear()
@@ -117,17 +119,29 @@ class Notifications:
 
     def close(self):
         self.stop_event.set()
+        self.wake.set()
         if self.thread and self.thread is not threading.current_thread(): self.thread.join(timeout=2)
 
     def loop(self):
         while not self.stop_event.is_set():
+            self.wake.clear()
+            cfg = self.config()
+            if not self.active(cfg):
+                self.wake.wait()
+                continue
             try: self.poll_once()
             except Exception: self.last_delivery = {'ok':False,'detail':'Aguardando os registros do motor oficial.','at':time.time()}
-            self.stop_event.wait(5)
+            self.wake.wait(5)
+
+    @staticmethod
+    def active(cfg):
+        policy = cfg['notification_policy']
+        return bool(cfg.get('telegram_token') and cfg.get('telegram_chat_id') and policy['enabled']
+                    and any(any(flags.values()) for flags in policy['modes'].values()))
 
     def poll_once(self):
         cfg = self.config()
-        if not (cfg.get('telegram_token') and cfg.get('telegram_chat_id') and cfg['notification_policy']['enabled']): return
+        if not self.active(cfg): return
         # Inspect only. Image ownership and start/stop remain with Docker/Watchtower.
         self.docker.inspect()
         settings, _ = self.store.snapshot()

@@ -96,7 +96,7 @@ class HTTPTests(unittest.TestCase):
     def test_engine_replacement_or_unavailable_keeps_panel_usable(self):
         self.add_device()
         self.docker.error = True
-        current = self.get()
+        current = self.wait_state("unavailable")
         self.assertEqual(current["engine"]["state"], "unavailable")
         self.assertEqual(self.request("GET", "/healthz")[0], 200)
         status, saved = self.post("/api/settings", {"revision": current["revision"], "settings": {"mute_ads": False}})

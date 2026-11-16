@@ -1,3 +1,9 @@
+## 1.3.1 — Menor consumo em repouso
+
+- Compartilha por dois segundos as leituras do Docker entre consultas do painel.
+- Comandos invalidam as leituras anteriores imediatamente.
+- O observador do Telegram dorme por evento quando não há mensagens selecionadas e retoma ao salvar as preferências.
+
 ## 1.3.0 — Telegram configurável
 
 - Bot e Chat ID com opções de avisos e textos personalizáveis em menus recolhidos.

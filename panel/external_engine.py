@@ -126,6 +126,9 @@ class Engine:
         self.logs = deque(maxlen=200)
         self.seq = 0
         self.last_error = None
+        self.observed_until = 0
+        self.observed_info = None
+        self.observed_logs = []
         self.logger = logging.getLogger(f"sal0.block.{id(self)}")
         self.logger.setLevel(logging.INFO)
         self.logger.propagate = False
@@ -151,6 +154,7 @@ class Engine:
     def apply(self):
         """Called only after a user changes configuration, never when panel exits."""
         with self.lock:
+            self.observed_until = 0
             try:
                 current = self.docker.inspect()
                 cfg, _ = self.store.snapshot()
@@ -169,6 +173,7 @@ class Engine:
         if type(enabled) is not bool:
             raise DockerError("Estado inválido.")
         with self.lock:
+            self.observed_until = 0
             self.docker.control("start" if enabled else "stop")
             atomic_runtime(self.runtime, {"enabled": enabled})
             self.enabled = enabled
@@ -177,6 +182,7 @@ class Engine:
 
     def restart(self):
         with self.lock:
+            self.observed_until = 0
             self.docker.control("restart")
             atomic_runtime(self.runtime, {"enabled": True})
             self.enabled = True
@@ -191,7 +197,12 @@ class Engine:
                           uptime=0, pid=None, image=None, container=self.docker.name,
                           last_error=self.last_error, logs=entries)
             try:
-                current = self.docker.inspect()
+                if time.monotonic() >= self.observed_until:
+                    current = self.docker.inspect()
+                    lines = self.docker.logs()
+                    self.observed_info, self.observed_logs = current, lines
+                    self.observed_until = time.monotonic() + 2
+                current = self.observed_info
                 info = current.get("State", {})
                 running, restarting = bool(info.get("Running")), bool(info.get("Restarting"))
                 result.update(running=running, enabled=running or restarting, pid=info.get("Pid") if running else None,
@@ -204,7 +215,7 @@ class Engine:
                 result["state"] = ("config_error" if self.store.error else "waiting" if not cfg["devices"] else
                                    "restarting" if restarting else "running" if running else
                                    "paused" if not self.enabled else "stopped")
-                for line in self.docker.logs():
+                for line in self.observed_logs:
                     when, _, message = line.partition(" ")
                     try:
                         timestamp = datetime.fromisoformat(when.replace("Z", "+00:00")).timestamp()
