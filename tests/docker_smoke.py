@@ -60,10 +60,10 @@ try:
         previous = inspect(ENGINE)["Id"]
         docker("rm", "-f", ENGINE)
         # A shared observation can be up to two seconds old; loss must converge.
-    deadline=time.monotonic()+4
-    while request()["engine"]["state"] != "unavailable":
-        assert time.monotonic()<deadline, "O painel manteve o estado de um motor removido"
-        time.sleep(.1)
+        deadline = time.monotonic() + 4
+        while request()["engine"]["state"] != "unavailable":
+            assert time.monotonic() < deadline, "O painel manteve o estado de um motor removido"
+            time.sleep(.1)
         start_fixture(temp)
         assert inspect(ENGINE)["Id"] != previous
         assert request()["engine"]["state"] == "running"
