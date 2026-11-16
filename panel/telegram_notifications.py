@@ -125,6 +125,8 @@ class Notifications:
     def loop(self):
         while not self.stop_event.is_set():
             self.wake.clear()
+            if self.stop_event.is_set():
+                break
             cfg = self.config()
             if not self.active(cfg):
                 self.wake.wait()

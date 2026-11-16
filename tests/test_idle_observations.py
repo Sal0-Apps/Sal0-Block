@@ -38,3 +38,11 @@ class IdleObservationsTests(unittest.TestCase):
             service.wake.wait=wait
             service.loop()
             self.assertEqual(observed,[None]);service.docker.inspect.assert_not_called()
+
+    def test_shutdown_during_reset_does_not_leave_observer_waiting(self):
+        with tempfile.TemporaryDirectory() as folder:
+            service=Notifications(ConfigStore(folder),Mock())
+            service.wake.clear=service.stop_event.set
+            service.wake.wait=Mock()
+            service.loop()
+            service.wake.wait.assert_not_called()
