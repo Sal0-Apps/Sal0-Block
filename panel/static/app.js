@@ -118,6 +118,11 @@ function renderLogs(entries){
     item.append(stamp,body);wrap.append(item);
   }
 }
+// Keep decorated labels and the running animation mounted between identical polls.
+function setLabel(id,value){
+  const element=$(id);
+  if(element.textContent!==value)element.textContent=value;
+}
 function accept(s,{settings=false}={}){
   const initial=state===null;state=s;$('offline').hidden=true;$('connection').textContent='Conectado';$('connection').classList.remove('offline');
   $('version').textContent=s.version;$('device-count').textContent=s.devices.length;$('category-count').textContent=s.settings.skip_categories.length;
@@ -125,7 +130,7 @@ function accept(s,{settings=false}={}){
   const e=s.engine;setBadge('engine-badge',e.state);setBadge('activity-badge',e.state);
   $('protection-label').textContent=labels[e.state]||e.state;
   $('uptime').textContent=e.running?'Em execução há '+duration(e.uptime):e.state==='paused'?'Retome pela aba Atividade':e.state==='waiting'?'Pronta para vincular':'Consulte a aba Atividade';
-  $('service-description').textContent=descriptions[e.state]||'';$('toggle-service').textContent=e.enabled?'Pausar proteção':'Retomar proteção';
+  $('service-description').textContent=descriptions[e.state]||'';setLabel('toggle-service',e.enabled?'Pausar proteção':'Retomar proteção');
   $('engine-error').textContent=e.last_error||'';$('engine-error').hidden=!e.last_error;
   $('toggle-service').disabled=e.state==='unavailable';$('restart-service').disabled=e.state==='unavailable';
   renderDevices(s);renderLogs(e.logs);

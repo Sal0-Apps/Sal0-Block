@@ -1,3 +1,9 @@
+## 1.3.2 — Interface e movimento
+
+- Reposiciona o escudo no celular. A barra da TV avança sem alterar a largura do painel e pausa com a proteção desligada.
+- Mantém os cartões transparentes com desfoque concentrado no cabeçalho e na navegação.
+- Ajusta as ondas para telas em pé e pausa efeitos fora da área visível.
+
 ## 1.3.1 — Menor consumo em repouso
 
 - Compartilha por dois segundos as leituras do Docker entre consultas do painel.
