@@ -1,15 +1,30 @@
 # Sal0 Block
 
-<img src="assets/icon-192.png" width="96" alt="Ícone Sal0 Block">
+<img src="assets/icon-192.png" width="112" alt="Ícone Sal0 Block">
 
-Interface em português para configurar o **iSponsorBlockTV oficial**, com o visual dos apps Sal0. O painel e o motor são containers separados: atualizar, parar ou remover o painel não interrompe o motor.
+**Painel de gerenciamento do iSponsorBlockTV para dispositivos vinculados.**
+
+O Sal0 Block é uma interface web auto-hospedada para administrar uma instância do [iSponsorBlockTV](https://github.com/dmunozv04/iSponsorBlockTV). A solução facilita o pareamento de dispositivos compatíveis com o YouTube Lounge e a configuração do salto de segmentos identificados pelo SponsorBlock, como patrocínios, introduções e outros trechos categorizados pela comunidade.
+
+O painel e o motor de reprodução funcionam em contêineres Docker independentes. O motor oficial continua responsável pela comunicação com os dispositivos, pela consulta das categorias e pelas ações de reprodução suportadas. A interface centraliza os ajustes, o estado da instância, os backups da configuração e os comandos que aplicam as alterações.
+
+## Para que serve
+
+- **Administrar dispositivos:** vincular TVs por código, organizar nomes, ajustar compensação de tempo e remover pareamentos.
+- **Personalizar categorias:** decidir quais tipos de segmentos o motor deve tentar pular e configurar as ações disponíveis para anúncios.
+- **Acompanhar a operação:** consultar o estado do motor, visualizar registros e solicitar pausa, retomada ou reinício.
+- **Manter a configuração:** importar e exportar o formato original, recuperar backups e reduzir sobrescritas conflitantes.
+- **Integrar uma instalação existente:** acrescentar o painel a um motor iSponsorBlockTV já em execução ou instalar ambos em uma stack própria.
+
+A disponibilidade dos segmentos depende da base comunitária e das funções do motor. Anúncios sem opção de pular podem continuar até o final. O projeto é independente do YouTube e do SponsorBlock, preserva os créditos e a licença do motor oficial e está sujeito às limitações dos serviços utilizados.
+
 
 | Container | Imagem | Responsabilidade |
 |---|---|---|
 | `isponsorblocktv` | `ghcr.io/dmunozv04/isponsorblocktv:latest` | Motor oficial; conecta às TVs e pula trechos. |
 | `sal0-block` | `ghcr.io/sal0-apps/sal0-block:latest` | Interface web; configurações, pareamento, registros e comandos de início/parada/reinício. |
 
-As imagens são atualizadas separadamente pelo seu Watchtower. O compose completo habilita a etiqueta de atualização nos dois containers; o compose padrão habilita no painel e preserva a política do motor existente. Também mantenha-os no escopo do Watchtower caso ele use uma lista fixa de nomes. Não instale outra instância do Watchtower.
+As imagens seguem ciclos de atualização independentes. Quando configurado, um atualizador Docker como o Watchtower pode administrar as duas imagens. O compose completo habilita a etiqueta de atualização nos dois containers; o compose padrão habilita no painel e preserva a política do motor existente. Também mantenha-os no escopo do Watchtower caso ele use uma lista fixa de nomes. Não instale outra instância do Watchtower.
 
 ## Se o iSponsorBlockTV já está instalado (ZimaOS/CasaOS)
 
@@ -79,3 +94,7 @@ docker build -t sal0-block:local .
 Testes de HTTP, importação inválida, preservação de chaves, concorrência, pareamento controlado, recriação do motor pelo Watchtower e independência ao iniciar/fechar o painel. O teste com uma TV física permanece a cargo da instalação.
 
 Projeto independente. Motor: [dmunozv04/iSponsorBlockTV](https://github.com/dmunozv04/iSponsorBlockTV). GPL-3.0; veja LICENSE. Não envie a pasta de dados ou seu `config.json` ao repositório.
+
+---
+
+Parte da organização [Sal0 Apps](https://github.com/Sal0-Apps), dedicada a ferramentas auto-hospedadas de criação multimídia, automação e administração de serviços.
